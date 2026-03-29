@@ -1,0 +1,17 @@
+{
+  "cxxNamespace": ["a11ynitro"],
+  "ios": {
+    "iosModuleName": "A11yNitro"
+  },
+  "android": {
+    "androidNamespace": ["a11ynitro"],
+    "androidCxxLibName": "a11ynitro"
+  },
+  "autolinking": {
+    "A11yNitro": {
+      "swift": "A11yNitro",
+      "kotlin": "A11yNitro"
+    }
+  },
+  "ignorePaths": ["node_modules"]
+}
