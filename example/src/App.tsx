@@ -37,6 +37,8 @@ function Volume() {
           return `${Math.min(ref.current + STEP, MAX)}%`;
         if (reason === 'decrement')
           return `${Math.max(ref.current - STEP, MIN)}%`;
+        if (reason === 'activate')
+          return `${Math.min(ref.current + STEP, MAX)}%`;
         return `${ref.current}%`;
       })}
       accessibilityStateHandler={callback((reason: string, state) => {
@@ -47,46 +49,27 @@ function Volume() {
         return { ...state, disabled: next <= MIN || next >= MAX };
       })}
     >
-      <View style={styles.row}>
-        <Pressable
-          onPress={() => change(Math.max(ref.current - STEP, MIN))}
-          disabled={value <= MIN}
-          style={[styles.btn, value <= MIN && styles.btnDisabled]}
-          accessible={false}
-        >
-          <Text style={styles.btnText}>−</Text>
-        </Pressable>
-
-        <Pressable
-          accessible
-          accessibilityRole="adjustable"
-          accessibilityLabel="Volume"
-          accessibilityValue={{
-            min: MIN,
-            max: MAX,
-            now: value,
-            text: `${value}%`,
-          }}
-          onAccessibilityAction={(e) => {
-            if (e.nativeEvent.actionName === 'increment')
-              change(Math.min(ref.current + STEP, MAX));
-            else if (e.nativeEvent.actionName === 'decrement')
-              change(Math.max(ref.current - STEP, MIN));
-          }}
-          style={styles.valueContainer}
-        >
-          <Text style={styles.valueText}>{value}%</Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => change(Math.min(ref.current + STEP, MAX))}
-          disabled={value >= MAX}
-          style={[styles.btn, value >= MAX && styles.btnDisabled]}
-          accessible={false}
-        >
-          <Text style={styles.btnText}>+</Text>
-        </Pressable>
-      </View>
+      <Pressable
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="Volume"
+        accessibilityValue={{
+          min: MIN,
+          max: MAX,
+          now: value,
+          text: `${value}%`,
+        }}
+        onPress={() => change(Math.min(ref.current + STEP, MAX))}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'increment')
+            change(Math.min(ref.current + STEP, MAX));
+          else if (e.nativeEvent.actionName === 'decrement')
+            change(Math.max(ref.current - STEP, MIN));
+        }}
+        style={styles.valueContainer}
+      >
+        <Text style={styles.valueText}>{value}%</Text>
+      </Pressable>
     </A11yView>
   );
 }
