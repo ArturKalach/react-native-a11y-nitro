@@ -37,7 +37,7 @@
     "example": "yarn workspace react-native-a11y-nitro-example",
     "clean": "del-cli android/build example/android/build example/android/app/build example/ios/build lib",
     "prepare": "bob build",
-    "nitrogen": "nitrogen",
+    "nitrogen": "nitrogen && node scripts/fix-nitrogen.js",
     "typecheck": "tsc",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "test": "jest",

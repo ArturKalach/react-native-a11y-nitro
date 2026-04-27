@@ -14,7 +14,7 @@ Pod::Spec.new do |s|
   s.source       = { :git => "https://github.com/ArturKalach/react-native-a11y-nitro.git", :tag => "#{s.version}" }
 
   s.source_files = [
-    "ios/**/*.{swift}",
+    "ios/**/*.{h,swift}",
     "ios/**/*.{m,mm}",
     "cpp/**/*.{hpp,cpp}",
   ]

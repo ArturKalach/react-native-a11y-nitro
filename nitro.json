@@ -11,6 +11,10 @@
     "A11yNitro": {
       "swift": "A11yNitro",
       "kotlin": "A11yNitro"
+    },
+    "A11yViewNitro": {
+      "swift": "A11yViewNitro",
+      "kotlin": "A11yViewNitro"
     }
   },
   "ignorePaths": ["node_modules"]
