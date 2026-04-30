@@ -6,4 +6,7 @@ export interface A11yNitro
   addVoiceOverStatusListener(
     callback: (isEnabled: boolean) => void
   ): () => void;
+
+  disableOptimisticState(): void;
+  enableOptimisticState(): void;
 }

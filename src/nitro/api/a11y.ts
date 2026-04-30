@@ -14,7 +14,17 @@ function addVoiceOverStatusListener(
   return A11yNitroHybridObject.addVoiceOverStatusListener(callback);
 }
 
+function enableOptimisticState(): void {
+  A11yNitroHybridObject.enableOptimisticState();
+}
+
+function disableOptimisticState(): void {
+  A11yNitroHybridObject.disableOptimisticState();
+}
+
 export const A11y = {
   announce,
   addVoiceOverStatusListener,
+  enableOptimisticState,
+  disableOptimisticState,
 };

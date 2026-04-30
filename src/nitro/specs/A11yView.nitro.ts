@@ -16,14 +16,7 @@ export interface A11yState {
 }
 
 export interface A11yViewProps extends HybridViewProps {
-  // Focus callbacks
-  onScreenReaderFocus?: () => void;
-  onScreenReaderBlur?: () => void;
-  onKeyboardFocus?: () => void;
-  onKeyboardBlur?: () => void;
-  focusGroupIdentifier?: string;
-  tintColor?: string;
-
+  isOptimisticEnabled: boolean;
   accessibilityStateHandler?: Sync<
     (reason: string, state: A11yState) => A11yState
   >;

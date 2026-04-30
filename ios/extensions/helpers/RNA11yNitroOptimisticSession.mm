@@ -55,6 +55,8 @@ using namespace facebook::react;
             state.checked = AccessibilityState::Unchecked;
         } else if (state.checked == AccessibilityState::Unchecked) {
             state.checked = AccessibilityState::Checked;
+        } else if (state.checked == AccessibilityState::Mixed) {
+            state.checked = AccessibilityState::Checked;
         }
     }
 

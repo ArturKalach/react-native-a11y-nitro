@@ -23,6 +23,7 @@ function processFile(filePath) {
   );
 
   fs.writeFileSync(filePath, content, 'utf-8');
+  console.log(`  ✓ patched: ${filePath}`);
 }
 
 function walk(dir) {
@@ -38,4 +39,6 @@ function walk(dir) {
   }
 }
 
+console.log(`fix-nitrogen: scanning ${TARGET_DIR}`);
 walk(TARGET_DIR);
+console.log('fix-nitrogen: done');

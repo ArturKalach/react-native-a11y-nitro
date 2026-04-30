@@ -1,17 +1,15 @@
 package com.margelo.nitro.a11ynitro
 
-import android.view.View
+import android.view.ViewGroup
 import com.facebook.react.uimanager.ThemedReactContext
 import com.facebook.proguard.annotations.DoNotStrip
 
 @DoNotStrip
 class A11yViewNitro(context: ThemedReactContext) : HybridA11yViewNitroSpec() {
-    override val view: View = View(context)
+  override val view: ViewGroup = A11yNitroViewWrapper(context)
 
-    override var onScreenReaderFocus: () -> Unit = {}
-    override var onScreenReaderBlur: () -> Unit = {}
-    override var onKeyboardFocus: () -> Unit = {}
-    override var onKeyboardBlur: () -> Unit = {}
-    override var focusGroupIdentifier: String = ""
-    override var tintColor: String = ""
+  override var isOptimisticEnabled: Boolean = true;
+
+  override var accessibilityStateHandler: ((reason: String, state: A11yState) -> A11yState)? = null
+  override var accessibilityValueHandler: ((reason: String) -> String)? = null
 }

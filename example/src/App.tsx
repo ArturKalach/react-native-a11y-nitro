@@ -3,78 +3,50 @@ import { Text, View, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { A11yView } from 'react-native-a11y-nitro';
 import { callback } from 'react-native-nitro-modules';
 
-// --- Section ---
+const RENDER_DELAY = 600;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+// --- Layout helpers ---
+
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
   return (
     <View style={styles.section}>
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        <Text style={styles.sectionDescription}>{description}</Text>
+      </View>
       {children}
     </View>
   );
 }
 
-// --- Volume (adjustable) ---
+// --- 1. Default behavior — Checkbox ---
 
-const MIN = 0;
-const MAX = 100;
-const STEP = 10;
-const RENDER_DELAY = 600;
+type CheckedState = boolean | 'mixed';
 
-function Volume() {
-  const [value, setValue] = useState(50);
-  const ref = useRef(50);
-
-  const change = (next: number) => {
-    ref.current = next;
-    setTimeout(() => setValue(next), RENDER_DELAY);
-  };
-
+function CheckboxIndicator({ checked }: { checked: CheckedState }) {
+  const isChecked = checked === true;
+  const isMixed = checked === 'mixed';
   return (
-    <A11yView
-      accessibilityValueHandler={callback((reason: string) => {
-        if (reason === 'increment')
-          return `${Math.min(ref.current + STEP, MAX)}%`;
-        if (reason === 'decrement')
-          return `${Math.max(ref.current - STEP, MIN)}%`;
-        if (reason === 'activate')
-          return `${Math.min(ref.current + STEP, MAX)}%`;
-        return `${ref.current}%`;
-      })}
-      accessibilityStateHandler={callback((reason: string, state) => {
-        const next =
-          reason === 'increment'
-            ? Math.min(ref.current + STEP, MAX)
-            : Math.max(ref.current - STEP, MIN);
-        return { ...state, disabled: next <= MIN || next >= MAX };
-      })}
+    <View
+      style={[
+        styles.checkBox,
+        isChecked && styles.checkBoxActive,
+        isMixed && styles.checkBoxMixed,
+      ]}
     >
-      <Pressable
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel="Volume"
-        accessibilityValue={{
-          min: MIN,
-          max: MAX,
-          now: value,
-          text: `${value}%`,
-        }}
-        onPress={() => change(Math.min(ref.current + STEP, MAX))}
-        onAccessibilityAction={(e) => {
-          if (e.nativeEvent.actionName === 'increment')
-            change(Math.min(ref.current + STEP, MAX));
-          else if (e.nativeEvent.actionName === 'decrement')
-            change(Math.max(ref.current - STEP, MIN));
-        }}
-        style={styles.valueContainer}
-      >
-        <Text style={styles.valueText}>{value}%</Text>
-      </Pressable>
-    </A11yView>
+      {isChecked && <Text style={styles.checkMark}>✓</Text>}
+      {isMixed && <View style={styles.checkMixedDash} />}
+    </View>
   );
 }
-
-// --- Checkbox ---
 
 function Checkbox({ label }: { label: string }) {
   const [checked, setChecked] = useState(false);
@@ -87,25 +59,82 @@ function Checkbox({ label }: { label: string }) {
   };
 
   return (
-    <A11yView>
-      <Pressable
-        accessible
-        accessibilityRole="checkbox"
-        accessibilityLabel={label}
-        accessibilityState={{ checked }}
-        onPress={toggle}
-        style={styles.itemRow}
-      >
-        <View style={[styles.checkBox, checked && styles.checkBoxActive]}>
-          {checked && <Text style={styles.checkMark}>✓</Text>}
-        </View>
-        <Text style={styles.label}>{label}</Text>
-      </Pressable>
-    </A11yView>
+    <Pressable
+      accessible
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      accessibilityState={{ checked }}
+      onPress={toggle}
+      style={styles.itemRow}
+    >
+      <CheckboxIndicator checked={checked} />
+      <Text style={styles.label}>{label}</Text>
+    </Pressable>
   );
 }
 
-// --- Radio group ---
+// --- 1. Default behavior — Mixed state ---
+
+const FILES = ['Music', 'Pictures'];
+
+function SelectAllGroup() {
+  const [items, setItems] = useState([false, false]);
+  const itemsRef = useRef([false, false]);
+
+  const toggleItem = (index: number) => {
+    const next = [...itemsRef.current];
+    next[index] = !next[index];
+    itemsRef.current = next;
+    setTimeout(() => setItems([...next]), RENDER_DELAY);
+  };
+
+  const toggleAll = () => {
+    const allChecked = itemsRef.current.every(Boolean);
+    const next = itemsRef.current.map(() => !allChecked);
+    itemsRef.current = next;
+    setTimeout(() => setItems([...next]), RENDER_DELAY);
+  };
+
+  const allChecked = items.every(Boolean);
+  const someChecked = items.some(Boolean);
+  const parentState: CheckedState = allChecked
+    ? true
+    : someChecked
+    ? 'mixed'
+    : false;
+
+  return (
+    <>
+      <Pressable
+        accessible
+        accessibilityRole="checkbox"
+        accessibilityLabel="Select all"
+        accessibilityState={{ checked: parentState }}
+        onPress={toggleAll}
+        style={styles.itemRow}
+      >
+        <CheckboxIndicator checked={parentState} />
+        <Text style={styles.label}>Select all</Text>
+      </Pressable>
+      {FILES.map((label, index) => (
+        <Pressable
+          key={label}
+          accessible
+          accessibilityRole="checkbox"
+          accessibilityLabel={label}
+          accessibilityState={{ checked: items[index] ?? false }}
+          onPress={() => toggleItem(index)}
+          style={styles.itemRowIndented}
+        >
+          <CheckboxIndicator checked={items[index] ?? false} />
+          <Text style={styles.label}>{label}</Text>
+        </Pressable>
+      ))}
+    </>
+  );
+}
+
+// --- 1. Default behavior — Radio ---
 
 const RADIO_OPTIONS = ['Apple', 'Banana', 'Cherry'];
 
@@ -116,34 +145,33 @@ function RadioGroup() {
     setTimeout(() => setSelected(index), RENDER_DELAY);
 
   return (
-    <View>
+    <>
       {RADIO_OPTIONS.map((label, index) => (
-        <A11yView key={label}>
-          <Pressable
-            accessible
-            accessibilityRole="radio"
-            accessibilityLabel={label}
-            accessibilityState={{ checked: selected === index }}
-            onPress={() => pick(index)}
-            style={styles.itemRow}
+        <Pressable
+          key={label}
+          accessible
+          accessibilityRole="radio"
+          accessibilityLabel={label}
+          accessibilityState={{ checked: selected === index }}
+          onPress={() => pick(index)}
+          style={styles.itemRow}
+        >
+          <View
+            style={[
+              styles.radioRing,
+              selected === index && styles.radioRingActive,
+            ]}
           >
-            <View
-              style={[
-                styles.radioRing,
-                selected === index && styles.radioRingActive,
-              ]}
-            >
-              {selected === index && <View style={styles.radioDot} />}
-            </View>
-            <Text style={styles.label}>{label}</Text>
-          </Pressable>
-        </A11yView>
+            {selected === index && <View style={styles.radioDot} />}
+          </View>
+          <Text style={styles.label}>{label}</Text>
+        </Pressable>
       ))}
-    </View>
+    </>
   );
 }
 
-// --- Async button (idle → busy → disabled) ---
+// --- 2. accessibilityStateHandler — Async button ---
 
 type Phase = 'idle' | 'busy' | 'disabled';
 
@@ -167,7 +195,7 @@ function AsyncButton() {
   };
 
   return (
-    <View style={styles.row}>
+    <View style={styles.cardRow}>
       <A11yView
         accessibilityStateHandler={callback((_reason, state) => ({
           ...state,
@@ -201,89 +229,209 @@ function AsyncButton() {
   );
 }
 
+// --- 3. accessibilityValueHandler — Adjustable ---
+
+const MIN = 0;
+const MAX = 100;
+const STEP = 10;
+
+function Volume() {
+  const [value, setValue] = useState(50);
+  const ref = useRef(50);
+
+  const change = (next: number) => {
+    ref.current = next;
+    setTimeout(() => setValue(next), RENDER_DELAY);
+  };
+
+  return (
+    <A11yView
+      accessibilityValueHandler={callback((reason: string) => {
+        if (reason === 'increment')
+          return `${Math.min(ref.current + STEP, MAX)}%`;
+        if (reason === 'decrement')
+          return `${Math.max(ref.current - STEP, MIN)}%`;
+        return `${ref.current}%`;
+      })}
+      accessibilityStateHandler={callback((reason: string, state) => {
+        const next =
+          reason === 'increment'
+            ? Math.min(ref.current + STEP, MAX)
+            : Math.max(ref.current - STEP, MIN);
+        return { ...state, disabled: next <= MIN || next >= MAX };
+      })}
+    >
+      <Pressable
+        accessible
+        accessibilityRole="adjustable"
+        accessibilityLabel="Volume"
+        accessibilityValue={{
+          min: MIN,
+          max: MAX,
+          now: value,
+          text: `${value}%`,
+        }}
+        onPress={() => change(Math.min(ref.current + STEP, MAX))}
+        onAccessibilityAction={(e) => {
+          if (e.nativeEvent.actionName === 'increment')
+            change(Math.min(ref.current + STEP, MAX));
+          else if (e.nativeEvent.actionName === 'decrement')
+            change(Math.max(ref.current - STEP, MIN));
+        }}
+        style={styles.cardRow}
+      >
+        <Text style={styles.valueText}>{value}%</Text>
+      </Pressable>
+    </A11yView>
+  );
+}
+
 // --- App ---
 
 export default function App() {
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      style={styles.scrollView}
+      contentContainerStyle={styles.container}
+    >
       <View style={styles.banner}>
-        <Text style={styles.bannerTitle}>Optimistic A11y Demo</Text>
+        <Text style={styles.bannerTitle}>react-native-a11y-nitro demo</Text>
         <Text style={styles.bannerBody}>
-          All state updates are intentionally delayed by {RENDER_DELAY}ms to
-          simulate a slow React render. VoiceOver still announces the correct
-          value on action immediately — no stale reads.
+          All state updates are delayed by {RENDER_DELAY}ms to simulate a slow
+          React render. VoiceOver still announces the correct value immediately
+          — no stale reads.
         </Text>
       </View>
 
-      <Section title="Adjustable">
-        <Volume />
+      <Section
+        title="Default behavior"
+        description="No A11yView needed. Optimistic state applies automatically to all accessible elements — VoiceOver reads the predicted checked state before React re-renders."
+      >
+        <Text style={styles.groupLabel}>Checkbox</Text>
+        <View style={styles.card}>
+          <Checkbox label="Enable notifications" />
+          <Checkbox label="Dark mode" />
+        </View>
+        <Text style={[styles.groupLabel, styles.groupLabelGap]}>
+          Mixed state
+        </Text>
+        <View style={styles.card}>
+          <SelectAllGroup />
+        </View>
+        <Text style={[styles.groupLabel, styles.groupLabelGap]}>Radio</Text>
+        <View style={styles.card}>
+          <RadioGroup />
+        </View>
       </Section>
-      <Section title="Checkbox">
-        <Checkbox label="Enable notifications" />
-        <Checkbox label="Dark mode" />
+
+      <Section
+        title="accessibilityStateHandler"
+        description="Use A11yView to provide a custom predicted state. Here the button immediately announces as busy on activation, before the async work starts."
+      >
+        <View style={styles.card}>
+          <AsyncButton />
+        </View>
       </Section>
-      <Section title="Radio">
-        <RadioGroup />
-      </Section>
-      <Section title="Button">
-        <AsyncButton />
+
+      <Section
+        title="accessibilityValueHandler"
+        description="For adjustable controls, provide both handlers. The value text and disabled state are predicted instantly on swipe — no waiting for the render."
+      >
+        <View style={styles.card}>
+          <Volume />
+        </View>
       </Section>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
+  scrollView: {
+    backgroundColor: '#f2f2f7',
+  },
   container: {
-    padding: 24,
-    paddingTop: 80,
-    gap: 40,
+    padding: 20,
+    paddingTop: 60,
+    paddingBottom: 40,
+    gap: 32,
   },
-  section: {
-    gap: 12,
+  banner: {
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: '#d1d1d6',
+    padding: 16,
+    gap: 6,
   },
-  sectionTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#888',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  btn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: '#007AFF',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  btnDisabled: {
-    backgroundColor: '#c7c7cc',
-  },
-  btnText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
-    lineHeight: 20,
-  },
-  valueContainer: {
-    width: 96,
-    alignItems: 'center',
-  },
-  valueText: {
-    fontSize: 32,
+  bannerTitle: {
+    fontSize: 15,
     fontWeight: '600',
     color: '#111',
   },
-  itemRow: {
+  bannerBody: {
+    fontSize: 13,
+    color: '#555',
+    lineHeight: 18,
+  },
+  section: {
+    gap: 8,
+  },
+  sectionHeader: {
+    gap: 3,
+    paddingHorizontal: 4,
+    paddingBottom: 2,
+  },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '600',
+    color: '#111',
+  },
+  sectionDescription: {
+    fontSize: 13,
+    color: '#6e6e73',
+    lineHeight: 18,
+  },
+  groupLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#8e8e93',
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    paddingHorizontal: 4,
+  },
+  groupLabelGap: {
+    marginTop: 8,
+  },
+  card: {
+    backgroundColor: '#e5e5ea',
+    borderRadius: 12,
+    overflow: 'hidden',
+    gap: StyleSheet.hairlineWidth,
+  },
+  cardRow: {
+    backgroundColor: '#fff',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingVertical: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 16,
+  },
+  itemRow: {
+    backgroundColor: '#fff',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  itemRowIndented: {
+    backgroundColor: '#fff',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    paddingLeft: 52,
   },
   label: {
     fontSize: 17,
@@ -302,10 +450,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#007AFF',
     borderColor: '#007AFF',
   },
+  checkBoxMixed: {
+    backgroundColor: '#8e8e93',
+    borderColor: '#8e8e93',
+  },
   checkMark: {
     color: '#fff',
     fontSize: 14,
     fontWeight: '700',
+  },
+  checkMixedDash: {
+    width: 12,
+    height: 2,
+    borderRadius: 1,
+    backgroundColor: '#fff',
   },
   radioRing: {
     width: 24,
@@ -325,24 +483,30 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: '#007AFF',
   },
+  btn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#007AFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnDisabled: {
+    backgroundColor: '#c7c7cc',
+  },
+  btnText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '600',
+    lineHeight: 20,
+  },
   resetText: {
     color: '#007AFF',
     fontSize: 17,
   },
-  banner: {
-    backgroundColor: '#f2f2f7',
-    borderRadius: 12,
-    padding: 16,
-    gap: 6,
-  },
-  bannerTitle: {
-    fontSize: 15,
+  valueText: {
+    fontSize: 32,
     fontWeight: '600',
     color: '#111',
-  },
-  bannerBody: {
-    fontSize: 13,
-    color: '#555',
-    lineHeight: 18,
   },
 });

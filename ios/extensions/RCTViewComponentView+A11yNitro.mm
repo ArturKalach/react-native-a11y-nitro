@@ -1,5 +1,6 @@
 #import "RCTViewComponentView+A11yNitro.h"
 #import "RNA11yNitroOptimisticSession.h"
+#import "RNA11yNitroConfig.h"
 #import <objc/runtime.h>
 #import <react/renderer/components/view/ViewProps.h>
 
@@ -22,12 +23,18 @@ static void rnA11yNitroSwizzle(Class cls, SEL original, SEL replacement) {
     }
 }
 
+// MARK: - Forward declarations
+
+@interface UIView (RNA11yNitroWrapperDetection)
+- (BOOL)isRnA11yNitroOptimistic;
+@end
+
 // MARK: - Private interface
 
 @interface RCTViewComponentView (RNA11yNitroPrivate)
 - (nullable UIView *)rnA11yNitroWrapperView;
 - (nullable RNA11yNitroOptimisticSession *)rnA11yNitroOptimisticSession;
-- (BOOL)isRnA11yNitroView;
+- (BOOL)isOptimisticStateEnabled;
 - (void)rnA11yNitroBeginOptimisticState:(NSString *)reason;
 - (void)rnA11yNitroEndOptimisticState;
 
@@ -42,7 +49,6 @@ static void rnA11yNitroSwizzle(Class cls, SEL original, SEL replacement) {
 
 @implementation RCTViewComponentView (A11yNitro)
 
-// Unique pointer guarantees no key collision with other associated objects.
 static void * const kOptimisticStateKey = (void *)&kOptimisticStateKey;
 
 // MARK: View detection
@@ -54,10 +60,10 @@ static void * const kOptimisticStateKey = (void *)&kOptimisticStateKey;
     return [contentView respondsToSelector:@selector(isRnA11yNitroOptimistic)] ? contentView : nil;
 }
 
-- (BOOL)isRnA11yNitroView {
-    // isRnA11yNitroOptimistic is always YES on A11yViewWrapper; nil-check avoids
-    // KVC boxing on this hot-path method.
-    return [self rnA11yNitroWrapperView] != nil;
+- (BOOL)isOptimisticStateEnabled {
+    if (!RNA11yNitroConfig.optimisticStateEnabled) return NO;
+    UIView *wrapper = [self rnA11yNitroWrapperView];
+    return wrapper == nil || [wrapper isRnA11yNitroOptimistic];
 }
 
 // MARK: Optimistic session
@@ -68,7 +74,7 @@ static void * const kOptimisticStateKey = (void *)&kOptimisticStateKey;
 
 - (void)rnA11yNitroBeginOptimisticState:(NSString *)reason {
     UIView *wrapper = [self rnA11yNitroWrapperView];
-    if (!wrapper) return;
+    if ((wrapper && ![wrapper isRnA11yNitroOptimistic]) || !RNA11yNitroConfig.optimisticStateEnabled) return;
     const auto &props = static_cast<const ViewProps &>(*_props);
     RNA11yNitroOptimisticSession *session =
         [RNA11yNitroOptimisticSession sessionWithProps:props reason:reason resolver:wrapper];
@@ -80,6 +86,24 @@ static void * const kOptimisticStateKey = (void *)&kOptimisticStateKey;
 }
 
 // MARK: Swizzle install
+
+
+#ifdef RCT_DYNAMIC_FRAMEWORKS
+
+__attribute__((constructor))
+static void InstallA11ySPSwizzles(void) {
+    Class cls = objc_getClass("RCTViewComponentView");
+    if (!cls) return;
+
+    rnA11yNitroSwizzle(cls, @selector(accessibilityValue),     @selector(rnA11yNitro_accessibilityValue));
+    rnA11yNitroSwizzle(cls, @selector(accessibilityActivate),  @selector(rnA11yNitro_accessibilityActivate));
+    rnA11yNitroSwizzle(cls, @selector(accessibilityIncrement), @selector(rnA11yNitro_accessibilityIncrement));
+    rnA11yNitroSwizzle(cls, @selector(accessibilityDecrement), @selector(rnA11yNitro_accessibilityDecrement));
+    rnA11yNitroSwizzle(cls, @selector(updateProps:oldProps:),  @selector(rnA11yNitro_updateProps:oldProps:));
+}
+
+#else
+
 
 + (void)load {
     static dispatch_once_t onceToken;
@@ -93,17 +117,20 @@ static void * const kOptimisticStateKey = (void *)&kOptimisticStateKey;
     });
 }
 
+#endif
+
+
 // MARK: Swizzled methods
 
 - (void)rnA11yNitro_updateProps:(const Props::Shared &)props oldProps:(const Props::Shared &)oldProps {
     [self rnA11yNitro_updateProps:props oldProps:oldProps];
-    if ([self rnA11yNitroOptimisticSession]) {
-        const auto &newViewProps = static_cast<const ViewProps &>(*props);
-        const auto &oldViewProps = static_cast<const ViewProps &>(*oldProps);
-        if (newViewProps.accessibilityState != oldViewProps.accessibilityState ||
-            newViewProps.accessibilityValue  != oldViewProps.accessibilityValue) {
-            [self rnA11yNitroEndOptimisticState];
-        }
+
+    if (objc_getAssociatedObject(self, kOptimisticStateKey) == nil) return;
+    const auto &oldViewProps = static_cast<const ViewProps &>(*oldProps);
+    const auto &newViewProps = static_cast<const ViewProps &>(*props);
+    if (oldViewProps.accessibilityState != newViewProps.accessibilityState ||
+        oldViewProps.accessibilityValue != newViewProps.accessibilityValue) {
+        [self rnA11yNitroEndOptimisticState];
     }
 }
 
@@ -124,7 +151,7 @@ static void * const kOptimisticStateKey = (void *)&kOptimisticStateKey;
 
 - (NSString *)rnA11yNitro_accessibilityValue {
     RNA11yNitroOptimisticSession *session = [self rnA11yNitroOptimisticSession];
-    if (session && [self isRnA11yNitroView]) {
+    if ([self isOptimisticStateEnabled] && session != nil) {
         const auto &props = static_cast<const ViewProps &>(*_props);
         return [session accessibilityValueForView:self props:props fallbackValue:super.accessibilityValue];
     }

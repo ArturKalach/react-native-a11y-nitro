@@ -4,144 +4,113 @@ Contributions are always welcome, no matter how large or small!
 
 We want this community to be friendly and respectful to each other. Please follow it in all your interactions with the project. Before contributing, please read the [code of conduct](./CODE_OF_CONDUCT.md).
 
-## Development workflow
+## Architecture overview
 
-This project is a monorepo managed using [Yarn workspaces](https://yarnpkg.com/features/workspaces). It contains the following packages:
+This library is built with [Nitro Modules](https://nitro.margelo.com). Every module follows a 3-layer structure:
 
-- The library package in the root directory.
-- An example app in the `example/` directory.
+1. **TypeScript spec** — `src/nitro/specs/<Name>.nitro.ts`  
+   The single source of truth. Declares the `HybridObject` or `HybridView` interface. Re-run `yarn nitrogen` after any edit here.
 
-To get started with the project, make sure you have the correct version of [Node.js](https://nodejs.org/) installed. See the [`.nvmrc`](./.nvmrc) file for the version used in this project.
+2. **Generated code** — `nitrogen/generated/` (never edit manually)  
+   Nitrogen produces C++ ShadowNodes, Swift/Kotlin protocol stubs, and Fabric config JSON. Overwritten on every `yarn nitrogen` run.
 
-Run `yarn` in the root directory to install the required dependencies for each package:
+3. **Native implementations** — extend the generated spec  
+   - `ios/nitro/` — Swift classes  
+   - `android/src/main/java/com/margelo/nitro/a11ynitro/` — Kotlin classes
+
+## Development setup
+
+This project is a monorepo managed with [Yarn workspaces](https://yarnpkg.com/features/workspaces). You cannot use `npm` without manually migrating.
+
+Requires the Node.js version specified in [`.nvmrc`](./.nvmrc).
 
 ```sh
-yarn
+yarn          # install all workspace dependencies
+yarn nitrogen # generate Nitro boilerplate — required before first build
 ```
 
-> Since the project relies on Yarn workspaces, you cannot use [`npm`](https://github.com/npm/cli) for development without manually migrating.
+> **Re-run `yarn nitrogen`** any time you modify a `*.nitro.ts` spec file or `nitro.json`. The example app will not build without up-to-date generated files.
 
-This project uses Nitro Modules. If you're not familiar with how Nitro works, make sure to check the [Nitro Modules Docs](https://nitro.margelo.com/).
+## Running the example app
 
-You need to run [Nitrogen](https://nitro.margelo.com/docs/nitrogen) to generate the boilerplate code required for this project. The example app will not build without this step.
-
-Run **Nitrogen** in following cases:
-
-- When you make changes to any `*.nitro.ts` files.
-- When running the project for the first time (since the generated files are not committed to the repository).
-
-To invoke **Nitrogen**, use the following command:
+The example app in `example/` is linked to the local library source, so JS changes are reflected immediately. Native changes require a rebuild.
 
 ```sh
-yarn nitrogen
+yarn example start    # start Metro
+yarn example ios      # build and run on iOS
+yarn example android  # build and run on Android
 ```
 
-The [example app](/example/) demonstrates usage of the library. You need to run it to test any changes you make.
+To verify the app is running on the New Architecture, look for this in Metro output:
 
-It is configured to use the local version of the library, so any changes you make to the library's source code will be reflected in the example app. Changes to the library's JavaScript code will be reflected in the example app without a rebuild, but native code changes will require a rebuild of the example app.
-
-If you want to use Android Studio or Xcode to edit the native code, you can open the `example/android` or `example/ios` directories respectively in those editors. To edit the Objective-C or Swift files, open `example/ios/A11yNitroExample.xcworkspace` in Xcode and find the source files at `Pods > Development Pods > react-native-a11y-nitro`.
-
-To edit the Java or Kotlin files, open `example/android` in Android studio and find the source files at `react-native-a11y-nitro` under `Android`.
-
-You can use various commands from the root directory to work with the project.
-
-To start the packager:
-
-```sh
-yarn example start
 ```
-
-To run the example app on Android:
-
-```sh
-yarn example android
-```
-
-To run the example app on iOS:
-
-```sh
-yarn example ios
-```
-
-To confirm that the app is running with the new architecture, you can check the Metro logs for a message like this:
-
-```sh
 Running "A11yNitroExample" with {"fabric":true,"initialProps":{"concurrentRoot":true},"rootTag":1}
 ```
 
-Note the `"fabric":true` and `"concurrentRoot":true` properties.
+### Editing native code
 
-Make sure your code passes TypeScript:
+**iOS** — open `example/ios/A11yNitroExample.xcworkspace` in Xcode. Source files are under `Pods > Development Pods > react-native-a11y-nitro`.
 
-```sh
-yarn typecheck
-```
+**Android** — open `example/android` in Android Studio. Source files are under `react-native-a11y-nitro` in the Android tree.
 
-To check for linting errors, run the following:
+## Modifying the library
 
-```sh
-yarn lint
-```
+### Changing a TypeScript spec
 
-To fix formatting errors, run the following:
+1. Edit `src/nitro/specs/<Name>.nitro.ts`
+2. Update the native implementations to match:
+   - `ios/nitro/.../<Name>.swift`
+   - `android/src/main/java/com/margelo/nitro/a11ynitro/<Name>.kt`
+3. Run `yarn nitrogen` to regenerate platform boilerplate
 
-```sh
-yarn lint --fix
-```
+### Adding a new module or view
 
-Remember to add tests for your change if possible. Run the unit tests by:
+1. Create `src/nitro/specs/<Name>.nitro.ts`
+2. Register it in `nitro.json` under `autolinking`
+3. Create native stubs extending the generated spec
+4. Run `yarn nitrogen`
 
-```sh
-yarn test
-```
+See [`docs/claude.nitro.md`](docs/claude.nitro.md) for the full Nitro reference.
 
+## Scripts
 
-### Commit message convention
+| Command | Description |
+|---|---|
+| `yarn` | Install dependencies |
+| `yarn nitrogen` | Generate Nitro boilerplate from spec files |
+| `yarn typecheck` | TypeScript type check |
+| `yarn lint` | ESLint check |
+| `yarn lint --fix` | Auto-fix lint errors |
+| `yarn test` | Run Jest tests |
+| `yarn prepare` | Build library to `/lib` |
+| `yarn example start` | Start Metro for the example app |
+| `yarn example ios` | Build and run example on iOS |
+| `yarn example android` | Build and run example on Android |
 
-We follow the [conventional commits specification](https://www.conventionalcommits.org/en) for our commit messages:
+## Commit message convention
 
-- `fix`: bug fixes, e.g. fix crash due to deprecated method.
-- `feat`: new features, e.g. add new method to the module.
-- `refactor`: code refactor, e.g. migrate from class components to hooks.
-- `docs`: changes into documentation, e.g. add usage example for the module.
-- `test`: adding or updating tests, e.g. add integration tests using detox.
-- `chore`: tooling changes, e.g. change CI config.
+We follow the [Conventional Commits](https://www.conventionalcommits.org/en) specification, enforced by pre-commit hooks:
 
-Our pre-commit hooks verify that your commit message matches this format when committing.
+- `feat:` — new feature
+- `fix:` — bug fix
+- `refactor:` — code change with no functional difference
+- `docs:` — documentation only
+- `test:` — adding or updating tests
+- `chore:` — tooling, config, or build changes
 
+## Sending a pull request
 
-### Publishing to npm
+- Keep pull requests focused on a single change.
+- Verify linters and tests pass (`yarn lint`, `yarn typecheck`, `yarn test`).
+- For API or implementation changes, open an issue to discuss with maintainers first.
+- Follow the pull request template when opening a PR.
 
-We use [release-it](https://github.com/release-it/release-it) to make it easier to publish new versions. It handles common tasks like bumping version based on semver, creating tags and releases etc.
+> **First pull request?** Check out [How to Contribute to an Open Source Project on GitHub](https://app.egghead.io/playlists/how-to-contribute-to-an-open-source-project-on-github).
 
-To publish new versions, run the following:
+## Publishing
+
+We use [release-it](https://github.com/release-it/release-it) to handle versioning, tags, and releases:
 
 ```sh
 yarn release
 ```
-
-
-### Scripts
-
-The `package.json` file contains various scripts for common tasks:
-
-- `yarn`: setup project by installing dependencies.
-- `yarn typecheck`: type-check files with TypeScript.
-- `yarn lint`: lint files with [ESLint](https://eslint.org/).
-- `yarn test`: run unit tests with [Jest](https://jestjs.io/).
-- `yarn example start`: start the Metro server for the example app.
-- `yarn example android`: run the example app on Android.
-- `yarn example ios`: run the example app on iOS.
-
-### Sending a pull request
-
-> **Working on your first pull request?** You can learn how from this _free_ series: [How to Contribute to an Open Source Project on GitHub](https://app.egghead.io/playlists/how-to-contribute-to-an-open-source-project-on-github).
-
-When you're sending a pull request:
-
-- Prefer small pull requests focused on one change.
-- Verify that linters and tests are passing.
-- Review the documentation to make sure it looks good.
-- Follow the pull request template when opening a pull request.
-- For pull requests that change the API or implementation, discuss with maintainers first by opening an issue.

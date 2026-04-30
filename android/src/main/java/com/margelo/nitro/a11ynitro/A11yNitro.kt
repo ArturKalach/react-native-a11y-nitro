@@ -6,8 +6,15 @@ import android.view.accessibility.AccessibilityManager
 import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.NitroModules
 
+internal object A11yNitroConfig {
+    var optimisticStateEnabled: Boolean = true
+}
+
 @DoNotStrip
 class A11yNitro : HybridA11yNitroSpec() {
+    override fun disableOptimisticState() { A11yNitroConfig.optimisticStateEnabled = false }
+    override fun enableOptimisticState() { A11yNitroConfig.optimisticStateEnabled = true }
+
     override fun announce(message: String, queued: Boolean): Unit {
         val context = NitroModules.applicationContext ?: return
         val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as? AccessibilityManager

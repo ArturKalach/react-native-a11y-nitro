@@ -41,12 +41,21 @@
     "typecheck": "tsc",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "test": "jest",
-    "release": "release-it --only-version"
+    "release": "release-it --no-increment"
   },
   "keywords": [
     "react-native",
     "ios",
-    "android"
+    "android",
+    "a11y",
+    "accessibility",
+    "accessibilityState",
+    "accessibilityValue",
+    "voiceover",
+    "talkback",
+    "screen-reader",
+    "nitro",
+    "nitro-modules"
   ],
   "repository": {
     "type": "git",
