@@ -2,6 +2,11 @@
 
 A React Native accessibility toolkit built with [Nitro Modules](https://nitro.margelo.com). Solves platform-level accessibility gaps that can't be addressed from JavaScript alone.
 
+| iOS | Android |
+|--|--|
+| <img src="/.github/images/ios_example.png" height="500" /> | <img src="/.github/images/android_example.png" height="500" /> |
+
+
 ## Features
 
 - **Optimistic `accessibilityValue`** — intercepts VoiceOver's query on the native side and returns the predicted value before React re-renders. Provide `accessibilityValueHandler` to control the prediction.
